@@ -1,5 +1,5 @@
 // Service Worker: cache per uso offline + Web Push a app chiusa
-const VERSIONE = 'darsenal-shell-v2';   // cambiala quando vuoi forzare un reset della cache
+const VERSIONE = 'darsenal-shell-v3';   // cambiala quando vuoi forzare un reset della cache
 const CACHE_DATI = 'darsenal-dati-v1';   // usata da js/net.js, non va cancellata
 
 const FILE_APP = [
@@ -26,7 +26,7 @@ self.addEventListener('install', event => {
     // allSettled: un file che fallisce non blocca l'installazione
     await Promise.allSettled([
       ...FILE_APP.map(u => cache.add(new Request(u, { cache: 'reload' }))),
-      ...FILE_CDN.map(u => cache.add(new Request(u, { mode: 'no-cors' })))
+      ...FILE_CDN.map(u => fetch(new Request(u, { mode: 'no-cors' })).then(res => cache.put(u, res)))
     ]);
     self.skipWaiting();
   })());

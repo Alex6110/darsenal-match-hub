@@ -204,6 +204,9 @@ async function caricaPartiteCassaSupabase() {
 
 // Funzione di conferma personalizzata robusta collegata alla modale HTML
 function mostraConfirm(titolo, messaggio, onConfirm) {
+  // Chiamata con un solo testo (es. mostraConfirm("Vuoi eliminare...?")): è il messaggio
+  if (messaggio === undefined) { messaggio = titolo; titolo = 'Conferma'; }
+  return new Promise(resolve => {
   const modal = document.getElementById('modal-custom-confirm');
   const titleEl = document.getElementById('modal-confirm-title');
   const msgEl = document.getElementById('modal-confirm-msg');
@@ -224,6 +227,7 @@ function mostraConfirm(titolo, messaggio, onConfirm) {
         modal.classList.remove('flex');
       }
       if (typeof onConfirm === 'function') onConfirm();
+      resolve(true);
     };
   }
 
@@ -233,8 +237,10 @@ function mostraConfirm(titolo, messaggio, onConfirm) {
         modal.classList.add('hidden');
         modal.classList.remove('flex');
       }
+      resolve(false);
     };
   }
+  });
 }
 
 function confermaEDettaglioPartita(partitaId, giaSalvata) {
@@ -267,11 +273,13 @@ async function apriDettaglioSpogliatoioPartita(partitaId) {
       
       const { data: matchPartite } = await db.from('partite').select('*');
       if (matchPartite && matchPartite.length > 0) {
-        const found = matchPartite.find(p => 
+        const attivi = matchPartite.filter(p => p.tipo_sondaggio !== 'annullato');
+        const stessoAvversario = p =>
           (p.squadra_avversaria || '').toLowerCase().trim() === avversario.toLowerCase().trim() ||
           (p.squadra_avversaria || '').toLowerCase().includes(avversario.toLowerCase()) ||
-          avversario.toLowerCase().includes((p.squadra_avversaria || '').toLowerCase())
-        );
+          avversario.toLowerCase().includes((p.squadra_avversaria || '').toLowerCase());
+        // Se la stessa squadra compare in più fasi, prima l'incontro con lo stesso orario
+        const found = attivi.find(p => stessoAvversario(p) && p.data_ora === cal.data_ora) || attivi.find(stessoAvversario);
         if (found) {
           partita = found;
           actualPartitaId = found.id;
