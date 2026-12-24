@@ -246,7 +246,7 @@ async function caricaMessaggi() {
     }
 
     const reazioniMsg = (tutteReazioni || []).filter(r => r.id_messaggio === msg.id);
-    const emojiDisponibili = ['👍', '❤️', '⚽', '🔥'];
+    const emojiDisponibili = ['👍', '❤️', '👎', '🔥'];
     
     let reazioniHtml = emojiDisponibili.map(emoji => {
       const matchReazioni = reazioniMsg.filter(r => r.emoji === emoji);
@@ -367,8 +367,16 @@ async function eliminaMessaggio(idMessaggio) {
   const confermato = await mostraConfirm("Vuoi davvero eliminare questo messaggio dalla bacheca?");
   if (!confermato) return;
 
-  const { error } = await db.from('messaggi').delete().eq('id', idMessaggio);
+  let { data, error } = await db.from('messaggi').delete().eq('id', idMessaggio).select();
+
+  // Se il database rifiuta per collegamenti con reazioni o letture, le rimuove e riprova
+  if (error && error.code === '23503') {
+    await db.from('reazioni_messaggi').delete().eq('id_messaggio', idMessaggio);
+    await db.from('letture_messaggi').delete().eq('id_messaggio', idMessaggio);
+    ({ data, error } = await db.from('messaggi').delete().eq('id', idMessaggio).select());
+  }
   if (error) return mostraAlert("Impossibile eliminare il messaggio: " + error.message);
+  if (!data || data.length === 0) return mostraAlert("Eliminazione bloccata dal database (permessi sulla tabella 'messaggi').");
 
   await caricaMessaggi();
   await aggiornaBadgeMessaggi();
@@ -470,8 +478,13 @@ async function apriModalPartitaTorneo() {
     if (document.getElementById(id)) document.getElementById(id).value = '';
   });
 
-  const { data: classifica, error } = await db.from('classifica').select('squadra').order('squadra');
-  if (!error && classifica) {
+  const { data: tutteSquadre, error } = await db.from('classifica').select('squadra, fase_torneo').order('squadra');
+  if (!error && tutteSquadre) {
+    // Squadre della fase attiva; se la fase non ne ha (es. eliminazione diretta) tutte, senza ripetizioni
+    let classifica = tutteSquadre.filter(c => String(c.fase_torneo) === String(window.faseAttivaId));
+    if (classifica.length === 0) {
+      classifica = [...new Map(tutteSquadre.map(c => [c.squadra.toLowerCase().trim(), c])).values()];
+    }
     const squadreAvversarie = classifica.filter(c => c.squadra.toLowerCase() !== 'darsenal');
     const optionsSquadre = squadreAvversarie.map(c => {
       const sq = c.squadra.replace(/'/g, "\\'");

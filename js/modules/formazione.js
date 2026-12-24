@@ -226,11 +226,13 @@ async function caricaDatiFormazione() {
   // Cerca il sondaggio corrispondente nella tabella partite tramite data_ora
   let sondaggioId = null;
   if (matchTrovato.data_ora) {
-    const { data: sondaggio } = await db.from('partite')
+    const { data: sondaggi } = await db.from('partite')
       .select('id')
       .eq('data_ora', matchTrovato.data_ora)
-      .maybeSingle();
-    if (sondaggio) sondaggioId = sondaggio.id;
+      .or('tipo_sondaggio.is.null,tipo_sondaggio.neq.annullato')
+      .order('id', { ascending: false })
+      .limit(1);
+    if (sondaggi && sondaggi.length > 0) sondaggioId = sondaggi[0].id;
   }
 
   // Recupera tutte le presenze e filtra verificando sia l'ID calendario che l'ID sondaggio
