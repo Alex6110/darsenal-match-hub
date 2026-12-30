@@ -279,7 +279,7 @@ async function apriDettaglioSpogliatoioPartita(partitaId) {
           (p.squadra_avversaria || '').toLowerCase().includes(avversario.toLowerCase()) ||
           avversario.toLowerCase().includes((p.squadra_avversaria || '').toLowerCase());
         // Se la stessa squadra compare in più fasi, prima l'incontro con lo stesso orario
-        const found = attivi.find(p => stessoAvversario(p) && p.data_ora === cal.data_ora) || attivi.find(stessoAvversario);
+        const found = attivi.find(p => p.id_calendario === cal.id) || attivi.find(p => stessoAvversario(p) && p.data_ora === cal.data_ora) || attivi.find(stessoAvversario);
         if (found) {
           partita = found;
           actualPartitaId = found.id;

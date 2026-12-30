@@ -60,11 +60,19 @@ async function generaDistintaPDF(partitaId = null) {
     let testoCasa = "DARSENAL"; 
     let testoFuoriCasa = (sondaggioAttivo.squadra_avversaria || '').toUpperCase();
 
-    const { data: matchCalendario } = await db
-      .from('calendario_torneo')
-      .select('*')
-      .eq('data_ora', sondaggioAttivo.data_ora)
-      .limit(1);
+    let matchCalendario = null;
+    if (sondaggioAttivo.id_calendario) {
+      const { data: perId } = await db.from('calendario_torneo').select('*').eq('id', sondaggioAttivo.id_calendario).limit(1);
+      matchCalendario = perId;
+    }
+    if (!matchCalendario || matchCalendario.length === 0) {
+      const { data: perData } = await db
+        .from('calendario_torneo')
+        .select('*')
+        .eq('data_ora', sondaggioAttivo.data_ora)
+        .limit(1);
+      matchCalendario = perData;
+    }
 
     if (matchCalendario && matchCalendario.length > 0) {
       testoCasa = matchCalendario[0].squadra_casa.toUpperCase();

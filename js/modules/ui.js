@@ -729,6 +729,7 @@ async function salvaSondaggioTorneoDaCalendario() {
   const avversario = match.squadra_casa.toLowerCase().includes('darsenal') ? match.squadra_trasferta : match.squadra_casa;
 
   const { error: errIns } = await db.from('partite').insert([{
+    id_calendario: match.id,
     squadra_avversaria: avversario,
     data_ora: match.data_ora,
     luogo: match.luogo || 'Campo Sportivo',

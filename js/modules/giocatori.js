@@ -33,7 +33,7 @@ async function caricaStatisticheUtente(nomeUtente) {
       db.from('calendario_torneo').select('*').order('data_ora', { ascending: false }),
       db.from('presenze').select('*'),
       db.from('eventi_partita').select('*'),
-      db.from('partite').select('id, data_ora'),
+      db.from('partite').select('id, data_ora, id_calendario, tipo_sondaggio'),
       db.from('assenze_partita').select('nome_utente, tipo')
     ]);
 
@@ -48,7 +48,7 @@ async function caricaStatisticheUtente(nomeUtente) {
     const validMatchIds = new Set();
     partiteGiocateSquadra.forEach(p => {
       validMatchIds.add(String(p.id));
-      const sondaggio = (tuttePartiteSondaggio || []).find(s => s.data_ora === p.data_ora);
+      const sondaggio = trovaSondaggioPerPartita(tuttePartiteSondaggio, p);
       if (sondaggio) {
         validMatchIds.add(String(sondaggio.id));
       }
@@ -76,7 +76,7 @@ async function caricaStatisticheUtente(nomeUtente) {
         const pIdStr = String(p.id);
         const eraPresente = presenzeEffettive.some(pr => {
           const mId = String(pr.id_partita || pr.id_sondaggio || pr.partita_id);
-          const sondaggio = (tuttePartiteSondaggio || []).find(s => s.data_ora === p.data_ora);
+          const sondaggio = trovaSondaggioPerPartita(tuttePartiteSondaggio, p);
           return mId === pIdStr || (sondaggio && mId === String(sondaggio.id));
         });
         if (eraPresente) {
@@ -180,7 +180,7 @@ async function caricaTabellaGiocatoriInfo() {
       db.from('calendario_torneo').select('*').order('data_ora', { ascending: false }),
       db.from('presenze').select('*'),
       db.from('eventi_partita').select('*'),
-      db.from('partite').select('id, data_ora'),
+      db.from('partite').select('id, data_ora, id_calendario, tipo_sondaggio'),
       db.from('assenze_partita').select('nome_utente, tipo')
     ]);
 
@@ -193,7 +193,7 @@ async function caricaTabellaGiocatoriInfo() {
     const validMatchIds = new Set();
     partiteGiocateSquadra.forEach(p => {
       validMatchIds.add(String(p.id));
-      const sondaggio = (tuttePartiteSondaggio || []).find(s => s.data_ora === p.data_ora);
+      const sondaggio = trovaSondaggioPerPartita(tuttePartiteSondaggio, p);
       if (sondaggio) {
         validMatchIds.add(String(sondaggio.id));
       }
@@ -228,7 +228,7 @@ async function caricaTabellaGiocatoriInfo() {
           const pIdStr = String(p.id);
           const eraPresente = presEffettive.some(pr => {
             const mId = String(pr.id_partita || pr.id_sondaggio || pr.partita_id);
-            const sondaggio = (tuttePartiteSondaggio || []).find(s => s.data_ora === p.data_ora);
+            const sondaggio = trovaSondaggioPerPartita(tuttePartiteSondaggio, p);
             return mId === pIdStr || (sondaggio && mId === String(sondaggio.id));
           });
           if (eraPresente) {

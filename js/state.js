@@ -101,3 +101,11 @@ function caricaDatiPerTab(tab) {
   else if (tab === 'saldo' && typeof caricaDatiCassaSupabase === 'function') caricaDatiCassaSupabase();
   else if (tab === 'giocatori' && typeof caricaTabellaGiocatoriInfo === 'function') caricaTabellaGiocatoriInfo();
 }
+
+// Collega un sondaggio (tabella partite) a una partita del calendario torneo:
+// prima con id_calendario; per i sondaggi vecchi, con la stessa data e ora. Ignora i sondaggi annullati.
+function trovaSondaggioPerPartita(sondaggi, partitaCalendario) {
+  const attivi = (sondaggi || []).filter(s => s.tipo_sondaggio !== 'annullato');
+  return attivi.find(s => s.id_calendario && s.id_calendario === partitaCalendario.id)
+    || attivi.find(s => !s.id_calendario && (s.tipo_sondaggio === 'torneo' || !s.tipo_sondaggio) && s.data_ora === partitaCalendario.data_ora);
+}
