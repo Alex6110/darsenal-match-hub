@@ -149,7 +149,7 @@ async function apriModalSpareggio(partitaId) {
     const matchId = pr.id_partita || pr.id_sondaggio || pr.partita_id;
     const dataOra = dateMap[String(matchId)];
     const tipo = tipoPartitaMap[String(matchId)];
-    const isAmichevoleOcustom = tipo === 'amichevole' || tipo === 'disponibilita' || tipo === 'multi';
+    const isAmichevoleOcustom = tipo === 'amichevole' || tipo === 'allenamento' || tipo === 'disponibilita' || tipo === 'multi';
     return dataOra && new Date(dataOra) <= adesso && !isAmichevoleOcustom;
   });
 
