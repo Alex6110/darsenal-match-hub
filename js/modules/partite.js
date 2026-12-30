@@ -26,7 +26,7 @@ async function caricaPartite() {
     db.from('calendario_torneo').select('*').eq('fase_torneo', window.faseAttivaId).order('data_ora', { ascending: true }),
     db.from('eventi_partita').select('*'),
     db.from('presenze').select('*').eq('stato', 'Presente'),
-    db.from('partite').select('id, data_ora')
+    db.from('partite').select('id, data_ora, id_calendario, tipo_sondaggio')
   ]);
 
   if (error) {
@@ -36,7 +36,7 @@ async function caricaPartite() {
   }
 
   cacheCalendario = (calendario || []).map(p => {
-    const sondaggio = (tuttePartiteSondaggio || []).find(s => s.data_ora === p.data_ora);
+    const sondaggio = trovaSondaggioPerPartita(tuttePartiteSondaggio, p);
     const sondaggioId = sondaggio ? sondaggio.id : null;
     return {
       ...p,

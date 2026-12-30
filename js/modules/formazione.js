@@ -225,7 +225,15 @@ async function caricaDatiFormazione() {
 
   // Cerca il sondaggio corrispondente nella tabella partite tramite data_ora
   let sondaggioId = null;
-  if (matchTrovato.data_ora) {
+  // Prima con il collegamento diretto al calendario, poi (dati vecchi) con data e ora
+  const { data: perId } = await db.from('partite')
+    .select('id')
+    .eq('id_calendario', matchTrovato.id)
+    .or('tipo_sondaggio.is.null,tipo_sondaggio.neq.annullato')
+    .order('id', { ascending: false })
+    .limit(1);
+  if (perId && perId.length > 0) sondaggioId = perId[0].id;
+  if (!sondaggioId && matchTrovato.data_ora) {
     const { data: sondaggi } = await db.from('partite')
       .select('id')
       .eq('data_ora', matchTrovato.data_ora)

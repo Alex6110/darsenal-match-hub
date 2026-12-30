@@ -145,6 +145,7 @@ async function gestisciAutomazioniSondaggi() {
 
         if (!esistente || esistente.length === 0) {
           const { error } = await db.from('partite').insert([{
+            id_calendario: partitaCorrente.id,
             squadra_avversaria: avversario,
             data_ora: partitaCorrente.data_ora,
             luogo: partitaCorrente.luogo || 'Campo Sportivo',
