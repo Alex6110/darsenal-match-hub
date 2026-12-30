@@ -634,6 +634,7 @@ function apriModalAmichevole() {
 
 function chiudiModalAmichevole() {
   document.getElementById('amichevole-modal')?.classList.add('hidden');
+  if (typeof impostaTipoEvento === 'function') impostaTipoEvento('amichevole');
   if (document.getElementById('admin-avversario')) document.getElementById('admin-avversario').value = '';
   if (document.getElementById('admin-data')) document.getElementById('admin-data')._flatpickr?.clear();
   if (document.getElementById('admin-ora')) document.getElementById('admin-ora')._flatpickr?.clear();

@@ -31,7 +31,7 @@ function aggiornaPannelloAdminSondaggi() {
     panel.innerHTML = `
       <button onclick="apriModalAmichevole()" class="w-full py-2.5 bg-burgundy text-white font-bold rounded-xl text-xs shadow-md flex items-center justify-center gap-2 hover:bg-burgundy-dark transition-all">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-         Nuovo Sondaggio Amichevole
+         Nuovo Sondaggio Amichevole / Allenamento
       </button>
     `;
   } else if (categoriaAttivaSondaggi === 'disponibilita') {
@@ -51,13 +51,35 @@ function aggiornaPannelloAdminSondaggi() {
   }
 }
 
+let tipoEventoModal = 'amichevole';
+
+function impostaTipoEvento(tipo) {
+  tipoEventoModal = tipo;
+  const isAll = tipo === 'allenamento';
+  const btnAm = document.getElementById('btn-tipo-amichevole');
+  const btnAl = document.getElementById('btn-tipo-allenamento');
+  if (btnAm) btnAm.className = 'py-3 rounded-xl text-sm font-black border-2 ' + (isAll ? 'bg-white text-burgundy border-burgundy/30' : 'bg-burgundy text-white border-burgundy');
+  if (btnAl) btnAl.className = 'py-3 rounded-xl text-sm font-black border-2 ' + (isAll ? 'bg-sky-600 text-white border-sky-600' : 'bg-white text-sky-700 border-sky-200');
+  document.getElementById('admin-avversario')?.classList.toggle('hidden', isAll);
+  const luogo = document.getElementById('admin-luogo');
+  if (luogo) luogo.placeholder = isAll ? 'Campo (es. Campo Sportivo)' : 'Luogo (es. Campo Sportivo)';
+  const btnCrea = document.getElementById('btn-crea-evento');
+  if (btnCrea) {
+    btnCrea.textContent = isAll ? 'Crea Allenamento' : 'Crea Sondaggio';
+    btnCrea.className = 'w-full py-3.5 text-white font-bold rounded-xl text-sm shadow-md ' + (isAll ? 'bg-sky-600' : 'bg-burgundy');
+  }
+}
+
 async function creaSondaggioAmichevole() {
-  const avversario = document.getElementById('admin-avversario').value.trim();
+  const isAllenamento = tipoEventoModal === 'allenamento';
+  const avversario = isAllenamento ? 'Allenamento' : document.getElementById('admin-avversario').value.trim();
   const data = document.getElementById('admin-data').value;
   const ora = document.getElementById('admin-ora').value;
   const luogo = document.getElementById('admin-luogo').value.trim() || 'Campo Sportivo';
 
-  if (!avversario || !data || !ora) return mostraAlert("Compila tutti i campi obbligatori (Squadra, Data e Ora).");
+  if (!avversario || !data || !ora) {
+    return mostraAlert(isAllenamento ? "Compila Data e Ora dell'allenamento." : "Compila tutti i campi obbligatori (Squadra, Data e Ora).");
+  }
 
   const dataOraISO = new Date(`${data}T${ora}`).toISOString();
 
@@ -65,7 +87,7 @@ async function creaSondaggioAmichevole() {
     squadra_avversaria: avversario, 
     data_ora: dataOraISO, 
     luogo,
-    tipo_sondaggio: 'amichevole' 
+    tipo_sondaggio: isAllenamento ? 'allenamento' : 'amichevole'
   }]);
 
   if (error) return mostraAlert("Impossibile salvare la partita: " + error.message);
@@ -181,7 +203,7 @@ async function caricaSondaggi() {
     const match = (tuttePartite || []).find(p => String(p.id) === String(matchId));
     if (!match || new Date(match.data_ora) > adesso) return false;
     const tipo = match.tipo_sondaggio;
-    const isAmichevoleOcustom = tipo === 'amichevole' || tipo === 'disponibilita' || tipo === 'multi';
+    const isAmichevoleOcustom = tipo === 'amichevole' || tipo === 'allenamento' || tipo === 'disponibilita' || tipo === 'multi';
     return !isAmichevoleOcustom;
   });
 
@@ -195,6 +217,8 @@ async function caricaSondaggi() {
       return partita.tipo_sondaggio === 'disponibilita' || partita.tipo_sondaggio === 'multi';
     } else if (categoriaAttivaSondaggi === 'torneo') {
       return partita.tipo_sondaggio === 'torneo' || !partita.tipo_sondaggio;
+    } else if (categoriaAttivaSondaggi === 'amichevole') {
+      return partita.tipo_sondaggio === 'amichevole' || partita.tipo_sondaggio === 'allenamento';
     } else {
       return partita.tipo_sondaggio === categoriaAttivaSondaggi;
     }
@@ -293,8 +317,11 @@ async function caricaSondaggi() {
 
     const haDefinitoAdmin = partita.scelte_admin && Array.isArray(partita.scelte_admin) && partita.scelte_admin.length === 12;
 
+    const isAllenamento = partita.tipo_sondaggio === 'allenamento';
     let esito;
-    if (haDefinitoAdmin) {
+    if (isAllenamento) {
+      esito = { convocati: presenti.map(p => p.nome_utente), inAttesa: [], inParita: [], haParita: false };
+    } else if (haDefinitoAdmin) {
       esito = calcolaConvocazioniEParita(presenti, presenzeStorichePassate, partita.scelte_admin);
     } else if (presenti.length > 12) {
       esito = {
@@ -307,7 +334,7 @@ async function caricaSondaggi() {
       esito = calcolaConvocazioniEParita(presenti, presenzeStorichePassate, []);
     }
 
-    const richiedeAzioneAdmin = isAdmin && (presenti.length > 12 || esito.haParita) && !haDefinitoAdmin;
+    const richiedeAzioneAdmin = !isAllenamento && isAdmin && (presenti.length > 12 || esito.haParita) && !haDefinitoAdmin;
     const effettoLampeggiante = richiedeAzioneAdmin ? 'ring-4 ring-amber-400 animate-pulse' : '';
 
     const btnSpareggioAdmin = richiedeAzioneAdmin
@@ -359,21 +386,21 @@ async function caricaSondaggi() {
     return `
       <div class="w-full mb-6" id="partita-${partita.id}">
         <div class="bg-white p-5 rounded-[1.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-slate-100 relative overflow-hidden transition-all ${effettoLampeggiante}">
-          <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-burgundy to-rose-400"></div>
+          <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r ${isAllenamento ? 'from-sky-600 to-cyan-400' : 'from-burgundy to-rose-400'}"></div>
           ${adminDeleteBtn}
 
           <div class="flex items-center gap-2 mb-3 mt-1">
-            <div class="w-7 h-7 rounded-full bg-burgundy/10 flex items-center justify-center text-burgundy">
+            <div class="w-7 h-7 rounded-full ${isAllenamento ? 'bg-sky-100 text-sky-700' : 'bg-burgundy/10 text-burgundy'} flex items-center justify-center">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
             </div>
-            <span class="text-[11px] font-black uppercase tracking-widest text-slate-400">${partita.tipo_sondaggio === 'amichevole' ? 'Amichevole' : 'Convocazione'}</span>
+            <span class="text-xs font-black uppercase tracking-widest ${isAllenamento ? 'text-sky-700' : 'text-slate-400'}">${isAllenamento ? 'Allenamento' : (partita.tipo_sondaggio === 'amichevole' ? 'Amichevole' : 'Convocazione')}</span>
           </div>
 
           <div class="mb-4">
             <h3 class="text-xl font-black text-slate-800 tracking-tight">
-              Darsenal <span class="text-slate-300 mx-1 font-medium text-lg">vs</span> ${partita.squadra_avversaria}
+              ${isAllenamento ? 'Allenamento' : `Darsenal <span class="text-slate-300 mx-1 font-medium text-lg">vs</span> ${partita.squadra_avversaria}`}
             </h3>
-            <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-500 mt-2">
+            <div class="flex items-center gap-1.5 ${isAllenamento ? 'text-sm font-bold text-slate-700' : 'text-xs font-semibold text-slate-500'} mt-2">
               <svg class="w-4 h-4 text-burgundy/70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> 
               ${dataFormatted} <span class="text-slate-200 mx-1">|</span> ${partita.luogo || 'Campo'}
             </div>
@@ -387,7 +414,7 @@ async function caricaSondaggi() {
           <div class="grid grid-cols-2 gap-3 mb-5">
             <div class="bg-emerald-50/50 rounded-2xl p-3 border border-emerald-100/50">
               <div class="flex items-center justify-between border-b border-emerald-100/80 pb-2 mb-2">
-                <span class="text-[10px] font-black text-emerald-800 uppercase tracking-widest">Convocati (${esito.convocati.length})</span>
+                <span class="text-[10px] font-black text-emerald-800 uppercase tracking-widest">${isAllenamento ? 'Presenti' : 'Convocati'} (${esito.convocati.length})</span>
                 <span class="bg-emerald-200 text-emerald-900 text-[10px] font-black px-2 py-0.5 rounded-full">${esito.convocati.length}</span>
               </div>
               <div class="space-y-1.5 text-emerald-700 font-semibold text-xs max-h-36 overflow-y-auto">
@@ -419,7 +446,7 @@ async function caricaSondaggi() {
             </button>
           </div>
 
-          ${(typeof isAdmin !== 'undefined' && isAdmin) ? `
+          ${(typeof isAdmin !== 'undefined' && isAdmin && !isAllenamento) ? `
           <div class="flex gap-2 mt-4 pt-4 border-t border-slate-100/80">
             <button onclick="generaDistintaPDF('${partita.id}')" class="flex-1 py-2.5 bg-slate-800 text-white font-bold rounded-xl text-xs shadow-md flex items-center justify-center gap-1.5 hover:bg-slate-900 transition-all">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
@@ -463,6 +490,7 @@ function aggiornaStatoTabFiltri(tuttiSondaggi, tuttePresenze, tuttiVotiCustom) {
     const sondaggiCat = tuttiSondaggi.filter(p => {
       if (cat === 'disponibilita') return p.tipo_sondaggio === 'disponibilita' || p.tipo_sondaggio === 'multi';
       if (cat === 'torneo') return p.tipo_sondaggio === 'torneo' || !p.tipo_sondaggio;
+      if (cat === 'amichevole') return p.tipo_sondaggio === 'amichevole' || p.tipo_sondaggio === 'allenamento';
       return p.tipo_sondaggio === cat;
     });
 
