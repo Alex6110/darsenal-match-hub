@@ -1,5 +1,5 @@
 // Service Worker: cache per uso offline + Web Push a app chiusa
-const VERSIONE = 'darsenal-shell-v3';   // cambiala quando vuoi forzare un reset della cache
+const VERSIONE = 'darsenal-shell-v4';   // cambiala quando vuoi forzare un reset della cache
 const CACHE_DATI = 'darsenal-dati-v1';   // usata da js/net.js, non va cancellata
 
 const FILE_APP = [
@@ -7,7 +7,7 @@ const FILE_APP = [
   'js/net.js', 'js/data.js', 'js/supabaseConfig.js', 'js/state.js', 'js/app.js',
   'js/modules/ui.js', 'js/modules/giocatori.js', 'js/modules/auth.js', 'js/modules/partite.js',
   'js/modules/classifica.js', 'js/modules/convocazioni.js', 'js/modules/sondaggi.js',
-  'js/modules/pdf.js', 'js/modules/notifiche.js', 'js/modules/formazione.js', 'js/modules/saldo.js'
+  'js/modules/pdf.js', 'js/modules/calendario.js', 'js/modules/notifiche.js', 'js/modules/formazione.js', 'js/modules/saldo.js'
 ];
 const FILE_CDN = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js',
