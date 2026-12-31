@@ -363,6 +363,19 @@
         </button>
       </div>
 
+      <!-- INTERRUTTORE VISTA: Elenco / Calendario -->
+      <div class="grid grid-cols-2 gap-1 p-1 bg-slate-200/70 rounded-2xl">
+        <button type="button" id="btn-vista-elenco" onclick="impostaVistaPartite('elenco')" class="py-3 rounded-xl text-sm font-black bg-white text-burgundy shadow-sm">Elenco</button>
+        <button type="button" id="btn-vista-calendario" onclick="impostaVistaPartite('calendario')" class="py-3 rounded-xl text-sm font-black text-slate-500">Calendario</button>
+      </div>
+
+      <!-- Vista calendario mensile -->
+      <div id="partite-vista-calendario" class="hidden space-y-4 pb-16">
+        <div id="cal-griglia"></div>
+        <div id="cal-dettaglio"></div>
+      </div>
+
+      <div id="partite-vista-elenco" class="space-y-4">
       <!-- Prossimo Incontro -->
       <div>
         <h2 class="text-xs font-black uppercase text-slate-400 tracking-wider mb-2">Prossimo Incontro</h2>
@@ -378,6 +391,7 @@
           <div class="text-center text-xs text-slate-400 py-4">Caricamento in corso...</div>
         </div>
       </div>
+      </div><!-- fine vista elenco -->
     </section>
 
     <!-- VISTA CLASSIFICA -->
@@ -1391,6 +1405,7 @@
   <script src="js/modules/giocatori.js"></script>
   <script src="js/modules/auth.js"></script>
   <script src="js/modules/partite.js"></script>
+  <script src="js/modules/calendario.js"></script>
   <script src="js/modules/classifica.js"></script>
   <script src="js/modules/convocazioni.js"></script>
   <script src="js/modules/sondaggi.js"></script>
